@@ -1,5 +1,8 @@
 # Move from upgrade.sh to Docker Compose or Dockhand
 
+0.11.1 is the last release `upgrade.sh` can install. Later releases are only published as Docker
+images, so move to keep getting updates.
+
 Keep the same project, data directory and identity. Switch deployment tools at
 the running version first. Change versions only after the checks below pass.
 For each command substitute your own project, release and absolute paths.
