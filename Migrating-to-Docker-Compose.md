@@ -4,6 +4,7 @@ Keep the same project, data directory and identity. Switch deployment tools at
 the running version first. Change versions only after the checks below pass.
 For each command substitute your own project, release and absolute paths.
 Run the script commands from the directory containing your original `upgrade.sh`.
+If you use Dockhand, read [Dockhand instead](#dockhand-instead) before stopping anything.
 
 ## Before the switch
 
@@ -100,24 +101,32 @@ docker compose ps
 
 ## Dockhand instead
 
-1. **Check for an existing stack.** In the right Docker environment, look for the project
-   under Compose stacks and containers.
-   - If it's already an editable stack, keep a copy of its definition and variables, turn off
-     any Git sync, and edit it in place.
-   - If it was only managed by the script, finish the stopped-project cleanup above and refresh
-     the list.
-   - If the name is still taken, stop and find out what owns it. Don't create a second project
-     or delete volumes to get around it.
-2. **Create the stack.** Choose **Create stack**, use the exact project name, and paste the one
-   file. Its top-level `name:` must match the stack name.
-3. **Enter the variables** in the right panel. Mark every credential and key as secret before
-   saving.
-4. **Check before deploying.** Leave **Deploy immediately** off until the service list is right
-   and the data path is the absolute path on the target host.
-5. **Deploy**, then check that the containers are healthy. With the Tailscale file, confirm that
-   no ports are published.
+These steps were checked with Dockhand 1.0.62 and a remote Hawser agent.
 
-Dockhand stores secrets encrypted, but Docker administrators can still read container settings.
+1. **Create the stack early.** Do this while the old containers are still running, before the
+   stop and backup steps above. Choose the right Docker environment, use the exact project name
+   and paste the one file. Its top-level `name:` must match the stack name.
+2. **Remove the profile.** If the file includes `reader-deploy`, delete its `profiles: [reader]`
+   line, or leave the service out until the writer has moved.
+3. **Enter the variables** in the right panel. Mark every credential and key as secret before
+   saving. If you put values directly in the file instead, anyone who can open the stack or read
+   its folder can see them, and Dockhand may write them to its logs.
+4. **Choose Create, not Create & Start.** The running containers aren't touched. Don't use Start,
+   Stop, Restart, Down or Remove on this stack until the old containers are gone.
+5. **If Dockhand can't create the folder,** it reports a permission error. This happens when older
+   stack folders belong to another user. Set the Compose file location to a new, empty folder that
+   Dockhand can write to and that's on its persistent storage. Dockhand sends everything in that
+   folder to the remote agent, so keep nothing else there.
+6. **Stop, back up and remove the old containers** as described above. Dockhand's Start resumes
+   containers that already exist, so if the old ones are still there it starts the old setup again.
+7. **Start the stack**, then check that the containers are healthy. With the Tailscale file,
+   confirm that no ports are published.
+
+To add a service later, edit the file and **deploy** the stack. Start doesn't create new services
+while other containers in the stack exist.
+
+Dockhand stores secret variables encrypted, but Docker administrators can still read container
+settings.
 
 ## Verify the writer
 
@@ -171,9 +180,12 @@ redeploy.
 
 To pin a version again, turn updates off and redeploy with that release number.
 
+Dockhand doesn't return to the previous version if a new one starts but doesn't work properly.
+Pin the previous release number and redeploy.
+
 The [Dockhand manual](https://dockhand.pro/manual/) describes stacks, secret variables and update
-schedules. These Dockhand steps haven't been tested on a live installation yet. Check how yours
-handles Compose profiles, an existing stack, and the first scheduled update.
+schedules. Compose profiles and the first scheduled update haven't been tested on a live
+installation yet.
 
 ## Switch back
 
